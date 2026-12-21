@@ -3,6 +3,14 @@ import SwiftUI
 
 @main @MainActor
 enum DisplayChecks {
+    private static func waitForCallback(_ received: () -> Bool, line: UInt = #line) async throws {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while !received() && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        precondition(received(), "Line \(line): display trial callback timed out")
+    }
+
     static func main() async throws {
         let headless = ProcessInfo.processInfo.environment["REFRAME_HEADLESS"] == "1"
         if !headless { _ = NSApplication.shared }
@@ -51,12 +59,14 @@ enum DisplayChecks {
         var live = before
         var scopes: [Bool] = []
         var reject = false
-        let trial = DisplayTrial(read: { live }, write: { old, plan, session in
+        let write: DisplayTrial.Write = { old, plan, session in
             precondition(live.settings == old.settings)
             scopes.append(session)
             if session && reject { throw DisplayFailure.rejected }
             live = plan
-        }, duration: .milliseconds(25))
+        }
+        // Manual confirmation must not race a short expiration on a busy runner.
+        let trial = DisplayTrial(read: { live }, write: write)
         func start() throws {
             try trial.preview(from: before, to: next) { _ in fatalError("Unexpected expiration") }
         }
@@ -80,9 +90,10 @@ enum DisplayChecks {
         precondition(scopes.count == count)
         live = before
         var expired = false
-        try trial.preview(from: before, to: next) { error in expired = error == nil }
-        try await Task.sleep(for: .milliseconds(150))
-        precondition(expired && !trial.active && live.settings == before.settings)
+        let expiring = DisplayTrial(read: { live }, write: write, duration: .milliseconds(25))
+        try expiring.preview(from: before, to: next) { error in expired = error == nil }
+        try await waitForCallback { expired }
+        precondition(expired && !expiring.active && live.settings == before.settings)
         var failures = 0
         var callbacks = 0
         var reads = 0
@@ -115,7 +126,7 @@ enum DisplayChecks {
             precondition(flaky.active && live.settings == next.settings)
             let startReads = reads
             failures = 1
-            try await Task.sleep(for: .milliseconds(500))
+            try await waitForCallback { callbacks > previous }
             // One failed expiry read, one valid snapshot and one read-back.
             precondition(reads - startReads == 3 && callbacks == previous + 1)
             precondition(!flaky.active && live.settings == before.settings)

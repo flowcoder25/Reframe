@@ -29,6 +29,14 @@ enum AutoChecks {
         }
 
         func expect(_ expected: [String], line: UInt = #line) async throws {
+            // A new snapshot during refresh starts another debounce. Allow for
+            // scheduler delays, but never accept a different order or extra call.
+            let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+            while calls.count < expected.count && expected.starts(with: calls) && ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            precondition(calls == expected, "Line \(line): expected \(expected), got \(calls)")
+            // Keep the entire observation window for duplicates and no-call cases.
             try await Task.sleep(for: .milliseconds(140))
             precondition(calls == expected, "Line \(line): expected \(expected), got \(calls)")
             calls = []
