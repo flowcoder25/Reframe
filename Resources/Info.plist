@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>org.reframeapp.preview</string>
+    <key>CFBundleDevelopmentRegion</key><string>ko</string>
+    <key>CFBundleName</key><string>Reframe Preview</string>
+    <key>CFBundleDisplayName</key><string>Reframe Preview</string>
+    <key>CFBundleExecutable</key><string>Reframe</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleIconFile</key><string>Reframe.icns</string>
+    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>2.0.0</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSAccessibilityUsageDescription</key><string>열려 있는 창의 크기와 위치를 조정하고 배치를 저장하거나 복원합니다.</string>
+</dict>
+</plist>
