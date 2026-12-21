@@ -1,0 +1,6 @@
+.build/
+dist/
+.DS_Store
+target/
+__pycache__/
+*.py[cod]
